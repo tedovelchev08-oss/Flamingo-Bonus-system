@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F1A2B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Бонус Контрол">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<title>Бонус Контрол</title>
+<link rel="stylesheet" href="./fonts/fonts.css">
+<link rel="stylesheet" href="./app.css">
+<script>try { var t = localStorage.getItem("bk-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></symbol>
+  <symbol id="i-flags" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-audit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.4.8 2.4 2.6 3 5.2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></symbol>
+  <symbol id="i-pay" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5M17.5 9.5v5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-hall" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></symbol>
+</svg>
+<div class="bgfx" aria-hidden="true"><div class="aura a"></div><div class="aura b"></div></div>
+
+<div class="app">
+  <aside class="side glass" id="side">
+    <div class="logo"><span class="mark" aria-hidden="true"></span><div><b>Фламинго</b><small>Бонус Контрол</small></div></div>
+    <nav class="tabs" role="tablist" id="tabs" hidden>
+      <button role="tab" id="tab-overview" aria-selected="false" data-view="overview" data-short="Преглед" hidden><svg class="i"><use href="#i-overview"/></svg>Преглед</button>
+      <button role="tab" id="tab-flags" aria-selected="false" data-view="flags" data-short="Сигнали" hidden><svg class="i"><use href="#i-flags"/></svg>Сигнали<em class="badge" data-open hidden></em></button>
+      <button role="tab" id="tab-new" aria-selected="false" data-view="new" data-short="Нов бонус" hidden><svg class="i"><use href="#i-new"/></svg>Нов бонус</button>
+      <button role="tab" id="tab-pay" aria-selected="false" data-view="pay" data-short="Каса" hidden><svg class="i"><use href="#i-pay"/></svg>Каса</button>
+      <button role="tab" id="tab-audit" aria-selected="false" data-view="audit" data-short="Одит" hidden><svg class="i"><use href="#i-audit"/></svg>Одит</button>
+      <button role="tab" id="tab-settings" aria-selected="false" data-view="settings" data-short="Настройки" hidden><svg class="i"><use href="#i-settings"/></svg>Настройки</button>
+      <button role="tab" id="tab-users" aria-selected="false" data-view="users" data-short="Потребители" hidden><svg class="i"><use href="#i-users"/></svg>Потребители</button>
+    </nav>
+    <span class="tag" id="dataTag" hidden>Примерни данни</span>
+  </aside>
+
+  <div class="main">
+    <header class="pagehead" id="pagehead" hidden>
+      <div class="ph-text"><h1 id="pageTitle">Добър ден</h1><p class="sub" id="pageSub"></p></div>
+      <div class="userbox" id="userbox" hidden>
+        <button type="button" class="avbtn" id="avBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="umenu" aria-label="Профил и настройки">
+          <span class="uname"><b id="userName"></b><small id="userRole"></small></span>
+          <span class="avlogo" aria-hidden="true"><i class="live" id="liveDot"></i></span>
+        </button>
+        <div class="umenu" id="umenu" role="menu" hidden>
+          <div class="um-h"><span class="avlogo sm" aria-hidden="true"></span><div><b id="umEmail"></b><small id="umRole"></small><small class="fresh" id="fresh" hidden></small></div></div>
+          <button type="button" role="menuitemcheckbox" aria-checked="true" class="um-i" id="themeBtn"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Тъмен режим<span class="tg" aria-hidden="true"><i></i></span></button>
+          <button type="button" role="menuitem" class="um-i" id="pwBtn"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Смяна на паролата</button>
+          <button type="button" role="menuitem" class="um-i red" id="logoutBtn"><svg class="i" aria-hidden="true"><use href="#i-out"/></svg>Изход</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- login, password change and 2FA setup -->
+    <section class="authcard glass" id="view-login" hidden>
+      <span class="mark big" aria-hidden="true"></span>
+      <h2>Бонус Контрол</h2>
+      <p class="sub">Проверка на бонусите във всички зали на Фламинго.</p>
+      <form id="loginForm" class="stack" novalidate>
+        <label for="lEmail">Имейл<input id="lEmail" type="email" autocomplete="username" required></label>
+        <label for="lPass">Парола<input id="lPass" type="password" autocomplete="current-password" required></label>
+        <label for="lCode" id="lCodeRow" hidden>Код от приложението за удостоверяване<input id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
+        <p class="msg bad" id="lMsg" hidden></p>
+        <button type="submit" class="btn primary">Вход</button>
+      </form>
+      <p class="sub small">Забравена парола? Обърнете се към администратора.</p>
+    </section>
+
+    <section class="authcard glass" id="view-password" hidden>
+      <h2>Смяна на паролата</h2>
+      <p class="sub" id="pwIntro">Поне 10 знака, с букви и цифри.</p>
+      <form id="pwForm" class="stack" novalidate>
+        <label for="pCur">Текуща парола<input id="pCur" type="password" autocomplete="current-password"></label>
+        <label for="pNew">Нова парола<input id="pNew" type="password" autocomplete="new-password"></label>
+        <label for="pNew2">Нова парола още веднъж<input id="pNew2" type="password" autocomplete="new-password"></label>
+        <p class="msg" id="pMsg" hidden></p>
+        <div class="row"><button type="submit" class="btn primary">Запази</button><button type="button" class="btn" id="pCancel">Отказ</button></div>
+      </form>
+    </section>
+
+    <section class="authcard glass" id="view-2fa" hidden>
+      <h2>Двуфакторен вход</h2>
+      <p class="sub">За вашата роля освен паролата е нужен и код от телефона.</p>
+      <ol class="rules">
+        <li>Инсталирайте Google Authenticator, Microsoft Authenticator или подобно приложение.</li>
+        <li>В приложението сканирайте кода или изберете „Въведете ключ“ и въведете ключа по-долу.</li>
+        <li>Въведете 6-цифрения код, който приложението показва.</li>
+      </ol>
+      <div class="qr" id="tQr"></div>
+      <p class="secret" id="tSecret">…</p>
+      <p class="sub small">Или отворете тази връзка на телефона: <a id="tUri" href="#">otpauth://…</a></p>
+      <form id="tForm" class="stack" novalidate>
+        <label for="tCode">Код<input id="tCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
+        <p class="msg bad" id="tMsg" hidden></p>
+        <button type="submit" class="btn primary">Потвърди</button>
+      </form>
+    </section>
+
+    <!-- period and hall -->
+    <div class="filters glass" id="filters" hidden>
+      <div class="seg" id="presetSeg" role="group" aria-label="Период">
+        <button type="button" data-preset="today"><span>Днес</span><small data-sub></small></button>
+        <button type="button" data-preset="7"><span>7 дни</span><small data-sub></small></button>
+        <button type="button" data-preset="30"><span>30 дни</span><small data-sub></small></button>
+        <button type="button" data-preset="month"><span>Месец</span><small data-sub></small></button>
+        <button type="button" data-preset="custom" class="seg-custom"><span>Период</span></button>
+      </div>
+      <select id="presetSel" class="sr" tabindex="-1" aria-hidden="true">
+        <option value="today">Днес</option>
+        <option value="7">Последни 7 дни</option>
+        <option value="30" selected>Последни 30 дни</option>
+        <option value="90">Последни 90 дни</option>
+        <option value="month">Текущ месец</option>
+        <option value="prev">Предишен месец</option>
+        <option value="custom">Избрани дати</option>
+      </select>
+      <div class="fx">
+        <button type="button" class="fx-dates" id="fxDates" data-preset="custom"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg><span id="fxDatesText">Избери дати</span></button>
+        <label class="fx-hall" for="hallSel"><svg class="i" aria-hidden="true"><use href="#i-hall"/></svg><span class="sr">Зала</span><select id="hallSel"></select></label>
+      </div>
+      <div class="dates" id="dates">
+        <label for="fromDate" class="sr">От</label><input type="date" id="fromDate">
+        <span>–</span>
+        <label for="toDate" class="sr">До</label><input type="date" id="toDate">
+      </div>
+      <span class="spacer"></span>
+      <a class="btn ghost small" id="exportBtn" href="#" download><svg class="i"><use href="#i-down"/></svg><span>Excel</span></a>
+      <button type="button" class="btn ghost small" id="recompute" title="Преизчисли сигналите"><svg class="i"><use href="#i-refresh"/></svg><span>Преизчисли</span></button>
+    </div>
+    <p class="error" id="loadError" hidden></p>
+
+    <main id="view-overview" hidden>
+      <section class="brief" id="brief" hidden></section>
+      <section class="glass card rise" style="animation-delay:0s">
+        <div class="card-h"><div><h2>Резултат по зали</h2><p class="cmp" id="resCmp"></p><p class="sub" id="resSub"></p></div>
+          <div class="lg m-off"><span><i class="sw ok"></i>резултат след бонусите</span><span><i class="sw over"></i>висок дял на бонусите</span></div></div>
+        <div class="tw"><table class="cards" id="resTable"></table></div>
+      </section>
+      <section class="glass card rise" style="animation-delay:.06s">
+        <div class="card-h"><div><h2 id="profitTitle">Резултат по дни</h2><p class="sub" id="profitSub"></p></div>
+          <div class="lg m-off"><span><i class="sw ok"></i>резултат след бонусите</span><span><i class="sw over"></i>ден на загуба</span><span><i class="sw avg"></i>средно на ден</span></div></div>
+        <div class="chart profit" id="profit"></div>
+      </section>
+      <section class="row1">
+        <div class="glass hero rise" id="kpis"></div>
+        <div class="glass chart3d rise" style="animation-delay:.08s">
+          <div class="card-h"><div><h2>Зали спрямо правилото</h2><p class="sub">Червеното над стъклената плоча е платено в повече.</p></div>
+            <div class="lg"><span><i class="sw ok"></i>по правилото</span><span><i class="sw over"></i>над правилото</span></div></div>
+          <div class="scene" id="hallScene"><div class="bars" id="hallBars"></div></div>
+        </div>
+      </section>
+      <section class="tiles" id="tiles"></section>
+      <section class="glass card calm rise" style="animation-delay:.2s">
+        <div class="card-h"><div><h2 id="dailyTitle">Над правилото по дни</h2><p class="sub" id="dailySub"></p></div>
+          <div class="lg"><span><i class="sw over"></i>платено в повече</span><span><i class="sw avg"></i>средно на ден</span></div></div>
+        <div class="chart" id="daily"></div>
+      </section>
+      <section class="glass card calm queue rise" style="animation-delay:.25s">
+        <div class="card-h"><div><h2>За проверка</h2><p class="sub">Най-големите отворени случаи.</p></div>
+          <button type="button" class="btn ghost small" id="goFlags2">Всички сигнали<svg class="i"><use href="#i-arrow"/></svg></button></div>
+        <div class="tw"><table class="cards" id="queue"></table></div>
+      </section>
+      <details class="analysis" id="analysis" open>
+        <summary><span>Подробен анализ<small>Управители, играчи и повтарящи се двойки</small></span></summary>
+        <div class="analysis-body">
+      <section class="glass card calm" id="devPanel" hidden>
+        <h2>Отклонения по управители</h2>
+        <p class="sub">Месеци над 115% от позволеното, поне 10 бонуса.</p>
+        <div class="devs" id="devs"></div>
+      </section>
+      <section class="glass card calm">
+        <h2>Управители</h2>
+        <p class="sub">Подредени по сумата, изплатена над правилото.</p>
+        <div class="tw"><table class="cards" id="mgrTable"></table></div>
+      </section>
+      <section class="grid2">
+        <div class="glass card calm">
+          <h2>Играчи с най-голяма разлика</h2>
+          <p class="sub">Изплатено над позволеното за периода.</p>
+          <div class="tw"><table class="cards" id="playersTable"></table></div>
+        </div>
+        <div class="glass card calm">
+          <h2>Повтарящи се двойки</h2>
+          <p class="sub">Един управител, един играч, 3 или повече бонуса в периода.</p>
+          <div class="tw"><table class="cards" id="pairs"></table></div>
+        </div>
+      </section>
+        </div>
+      </details>
+    </main>
+
+    <main id="view-flags" hidden>
+      <section class="glass card">
+        <h2>Сигнали за проверка</h2>
+        <p class="sub">Натиснете случай за изчислението и записа от камерата.</p>
+        <p class="swipe-hint">Плъзнете случай надясно за „Наред“ или наляво за „Разследвай“.</p>
+        <div class="chips" id="chips"></div>
+        <div class="chips" id="stChips"></div>
+        <div class="tw"><table class="cards" id="flagTable"></table></div>
+        <p class="more" id="flagMore"></p>
+      </section>
+    </main>
+
+    <main id="view-new" hidden>
+      <section class="split">
+        <form class="glass card" id="newForm" novalidate>
+          <h2>Регистриране на бонус</h2>
+          <p class="sub" id="fWho"></p>
+          <div class="form">
+            <label for="fPlayer">Номер на играча<input id="fPlayer" inputmode="numeric" autocomplete="off"></label>
+            <label for="fMachine">Машина<input id="fMachine" autocomplete="off"></label>
+            <div class="playbox full" id="fPlay">Въведете номер на играч.</div>
+            <label for="fPaid">Сума за изплащане (€)<input id="fPaid" type="number" inputmode="decimal" min="1" step="1"></label>
+            <label>Позволено по правилото<span class="sys" id="fExp">–</span></label>
+            <label for="fReason" class="full">Причина за отклонение от правилото<textarea id="fReason" rows="2" placeholder="Задължително, ако сумата е различна от позволената"></textarea></label>
+            <fieldset class="full approve" id="fApprove" hidden>
+              <legend>Второ одобрение: друг управител въвежда своя вход</legend>
+              <label for="fAEmail">Имейл<input id="fAEmail" type="email" autocomplete="off"></label>
+              <label for="fAPass">Парола<input id="fAPass" type="password" autocomplete="off"></label>
+            </fieldset>
+            <div class="msgs full" id="fMsgs"></div>
+            <div class="full"><button type="submit" class="btn primary wide" id="fSubmit">Запиши бонуса</button></div>
+          </div>
+        </form>
+        <aside class="glass card">
+          <h2>Правила на формата</h2>
+          <ul class="rules">
+            <li>Без валиден номер на играч бонус не се записва.</li>
+            <li>Позволената сума = кешбек от днешната нетна загуба минус вече платеното днес.</li>
+            <li>При различна сума е нужна причина.</li>
+            <li>При различна сума или над прага друг управител потвърждава със своя имейл и парола.</li>
+            <li>Записаният бонус не може да се променя или изтрива.</li>
+          </ul>
+          <p class="more" id="ruleText"></p>
+        </aside>
+      </section>
+    </main>
+
+    <main id="view-pay" hidden>
+      <section class="glass card payhero">
+        <h2>Изплащане на бонус</h2>
+        <p class="sub">Въведете номера, който ви казва управителят. Плаща се само записан бонус и само показаната сума.</p>
+        <form id="payForm" class="payform" novalidate>
+          <label for="payRef" class="sr">Номер на бонуса</label>
+          <input id="payRef" placeholder="B-000731" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+          <button type="submit" class="btn primary">Покажи</button>
+        </form>
+        <p class="msg bad" id="payMsg" hidden></p>
+        <div class="paycard" id="payCard" hidden></div>
+      </section>
+      <section class="glass card">
+        <div class="card-h"><div><h2>Днес в залата</h2><p class="sub" id="paySum"></p></div>
+          <button type="button" class="btn ghost small" id="payReload"><svg class="i"><use href="#i-refresh"/></svg><span>Обнови</span></button></div>
+        <div class="tw"><table class="cards" id="payTable"></table></div>
+      </section>
+    </main>
+
+    <main id="view-audit" hidden>
+      <section class="glass card">
+        <h2>Всяко действие в системата</h2>
+        <p class="sub">Кой, кога, какво. Записите не могат да се променят.</p>
+        <form class="inline-form" id="aForm">
+          <label for="aFrom">От<input type="date" id="aFrom"></label>
+          <label for="aTo">До<input type="date" id="aTo"></label>
+          <label for="aActor">Потребител<input id="aActor" placeholder="имейл" autocomplete="off"></label>
+          <label for="aAction">Действие<select id="aAction"></select></label>
+          <button type="submit" class="btn small">Покажи</button>
+        </form>
+        <div class="tw"><table class="cards" id="aTable"></table></div>
+        <div class="row pager"><button type="button" class="btn small" id="aPrev">По-нови</button><span class="sub" id="aInfo"></span><button type="button" class="btn small" id="aNext">По-стари</button></div>
+      </section>
+    </main>
+
+    <main id="view-settings" hidden>
+      <section class="grid2">
+        <form class="glass card" id="rForm" novalidate>
+          <h2>Правило за кешбек</h2>
+          <p class="sub">Важи от момента на запазване. Старите бонуси остават по старото правило.</p>
+          <div class="stack">
+            <label for="rRate">Кешбек от нетната загуба (%)<input id="rRate" type="number" inputmode="decimal" min="0" max="100" step="0.5"></label>
+            <label for="rCap">Максимален бонус (€)<input id="rCap" type="number" inputmode="numeric" min="0" step="1"></label>
+            <label for="rSecond">Праг за второ одобрение (€)<input id="rSecond" type="number" inputmode="numeric" min="0" step="1"></label>
+            <label for="rNote">Причина за промяната<input id="rNote" autocomplete="off" placeholder="напр. Решение на собственика от 01.11"></label>
+            <p class="msg" id="rMsg" hidden></p>
+            <button type="submit" class="btn primary">Запази нова версия</button>
+          </div>
+          <h3 class="h3">История</h3>
+          <div class="tw"><table id="rTable"></table></div>
+        </form>
+        <form class="glass card" id="nForm" novalidate>
+          <h2>Известия</h2>
+          <p class="sub" id="nStatus"></p>
+          <div class="stack">
+            <label for="nEmails">Получатели (по един имейл на ред)<textarea id="nEmails" rows="3"></textarea></label>
+            <label for="nMin">Известие за надплащане от (€)<input id="nMin" type="number" inputmode="numeric" min="0" step="10"></label>
+            <fieldset class="kinds"><legend>Известие при</legend><div id="nKinds"></div></fieldset>
+            <label class="check"><input type="checkbox" id="nWeekly"> Седмичен отчет всеки понеделник</label>
+            <p class="sub small">Без игра, връзка с персонала и без загуба се съобщават при всяка сума. Известията не съдържат имена и номера на играчи.</p>
+            <p class="msg" id="nMsg" hidden></p>
+            <div class="row"><button type="submit" class="btn primary">Запази</button><button type="button" class="btn" id="nTest">Пробно известие</button></div>
+          </div>
+          <h3 class="h3">Последни известия</h3>
+          <div class="tw"><table id="nTable"></table></div>
+        </form>
+      </section>
+    </main>
+
+    <main id="view-users" hidden>
+      <section class="usersgrid">
+        <div class="glass card">
+          <h2>Акаунти</h2>
+          <p class="sub">Всеки човек има свой акаунт, без общи пароли.</p>
+          <p class="msg ok" id="uOut" hidden></p>
+          <div class="tw"><table class="cards" id="usersTable"></table></div>
+        </div>
+        <form class="glass card" id="uForm" novalidate>
+          <h2>Нов потребител</h2>
+          <div class="stack">
+            <label for="uEmail">Имейл<input id="uEmail" type="email" autocomplete="off"></label>
+            <label for="uRole">Роля<select id="uRole"></select></label>
+            <label for="uStaff">Служител (задължително за управител)<select id="uStaff"></select></label>
+            <label for="uHall" id="uHallRow" hidden>Зала (за касиер без запис като служител)<select id="uHall"></select></label>
+            <p class="msg bad" id="uMsg" hidden></p>
+            <button type="submit" class="btn primary">Създай</button>
+            <p class="sub small">Системата дава еднократна парола. Предайте я лично; при първия вход потребителят избира своя.</p>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <nav class="tabbar glass" id="tabbar" hidden aria-label="Меню"></nav>
+</div>
+
+<div class="ptr" id="ptr" aria-hidden="true"><span class="ptr-spin"></span></div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer glass" id="drawer" hidden aria-label="Детайли за бонуса"></aside>
+<script src="./demo-api.js" defer></script>
+<script src="./vendor/three.min.js" defer></script>
+<script src="./halls3d.js" defer></script>
+<script src="./app.js" defer></script>
+</body>
+</html>
