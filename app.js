@@ -138,7 +138,7 @@ function fillSelects() {
 
 function renderAll() {
   document.querySelectorAll('[data-open]').forEach(e => { e.textContent = REP.totals.open; e.hidden = !REP.totals.open; });
-  renderKpis(); renderHalls(); renderResults(); renderProfit(true); maybeCoach(); renderQueue(); renderMgrs(); renderDevs(); renderDaily(true); renderPlayers(); renderPairs(); renderFlags();
+  renderKpis(); renderHalls(); renderResults(); renderProfit(true); maybeCoach(); maybeInstallTip(); renderQueue(); renderMgrs(); renderDevs(); renderDaily(true); renderPlayers(); renderPairs(); renderFlags();
 }
 
 function renderKpis() {
@@ -417,6 +417,49 @@ function armSwipe(table) {
   table.addEventListener('click', e => { if (table.dataset.swiped) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 }
 armSwipe($('flagTable')); armSwipe($('queue'));
+
+// ---- put the app on the phone's home screen ----
+// Android and desktop Chrome offer a real install prompt; an iPhone only allows it from Safari's Share menu,
+// and in-app browsers (Instagram, Facebook, Viber) not at all, so those get short steps instead.
+let INSTALL_EVT = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IN_APP = /Instagram|FBAN|FBAV|FB_IAB|Line\/|Viber|Messenger|; wv\)/.test(UA);
+function installRefresh() { $('installBtn').hidden = standalone(); }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL_EVT = e; installRefresh(); });
+addEventListener('appinstalled', () => { INSTALL_EVT = null; installTipHide(true); installRefresh(); });
+function installTipHide(forGood) { $('installTip').hidden = true; if (forGood) try { localStorage.setItem('bk-install', '1'); } catch (e) {} }
+function maybeInstallTip() {
+  let seen = '1'; try { seen = localStorage.getItem('bk-install'); } catch (e) {}
+  if (seen || standalone() || !isPhone() || !ME || !['owner', 'auditor'].includes(ME.role)) return;
+  setTimeout(() => { if (!document.querySelector('.coach-wrap') && $('drawer').hidden) $('installTip').hidden = false; }, 6000);
+}
+async function installGo() {
+  umClose(); installTipHide(true);
+  if (INSTALL_EVT) { INSTALL_EVT.prompt(); try { await INSTALL_EVT.userChoice; } catch (e) {} INSTALL_EVT = null; installRefresh(); return; }
+  const step = (n, html) => '<li><span class="st-n">' + n + '</span><div>' + html + '</div></li>';
+  const shareI = '<span class="st-i">' + icon('share') + '</span>', plusI = '<span class="st-i">' + icon('plus') + '</span>';
+  let title, steps;
+  if (IN_APP) {
+    title = 'Първо отворете в браузъра';
+    steps = step(1, 'Натиснете <b>⋯</b> горе вдясно.') + step(2, 'Изберете <b>„Отвори в браузъра“</b> (' + (IOS ? 'Safari' : 'Chrome') + ').') + step(3, 'Там натиснете логото горе вдясно и <b>„Добави на началния екран“</b>.');
+  } else if (IOS) {
+    title = 'Добавяне на iPhone';
+    steps = step(1, 'Натиснете бутона ' + shareI + ' <b>Сподели</b> долу в Safari.') + step(2, 'Превъртете и изберете ' + plusI + ' <b>„Добави към началния екран“</b>.') + step(3, 'Натиснете <b>„Добави“</b> горе вдясно.');
+  } else {
+    title = 'Добавяне на телефона';
+    steps = step(1, 'Отворете менюто <b>⋮</b> на браузъра горе вдясно.') + step(2, 'Изберете <b>„Инсталиране на приложението“</b> или <b>„Добавяне към началния екран“</b>.') + step(3, 'Потвърдете с <b>„Инсталиране“</b>.');
+  }
+  closeDrawer();
+  $('drawer').innerHTML = '<button type="button" class="x" id="dClose" aria-label="Затвори">' + ICON_X + '</button>' +
+    '<div class="inst-h"><span class="it-ico big" aria-hidden="true"></span><div><h2>' + title + '</h2><p class="sub">След това Бонус Контрол се отваря от началния екран като приложение, на цял екран.</p></div></div>' +
+    '<ol class="inst-steps">' + steps + '</ol>' + (IOS && !IN_APP ? '<div class="inst-arrow" aria-hidden="true">' + icon('share') + '<span>Бутонът е тук, долу в средата</span></div>' : '');
+  $('drawer').hidden = false; $('scrim').hidden = false; $('dClose').focus();
+}
+$('installBtn').addEventListener('click', installGo);
+$('installTipGo').addEventListener('click', installGo);
+$('installTipX').addEventListener('click', () => installTipHide(true));
+installRefresh();
 
 // ---- light or dark: follows the phone, or the person's own choice ----
 function themeNow() { const t = document.documentElement.dataset.theme; return t || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); }
