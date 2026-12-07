@@ -38,6 +38,7 @@
   <symbol id="i-home" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4M12 7v6M9 10l3 3 3-3"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-slot" viewBox="0 0 24 24"><rect x="3" y="4" width="15" height="17" rx="2.5"/><path d="M6 8h9v6H6zM9 8v6M12 8v6M7 18h7M21 6v6h-3"/><circle cx="21" cy="5" r="1.2"/></symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></symbol>
 </svg>
 <div class="bgfx" aria-hidden="true"><div class="aura a"></div><div class="aura b"></div></div>
@@ -47,6 +48,7 @@
     <div class="logo"><span class="mark" aria-hidden="true"></span><div><b>Фламинго</b><small>Бонус Контрол</small></div></div>
     <nav class="tabs" role="tablist" id="tabs" hidden>
       <button role="tab" id="tab-overview" aria-selected="false" data-view="overview" data-short="Преглед" hidden><svg class="i"><use href="#i-overview"/></svg>Преглед</button>
+      <button role="tab" id="tab-machines" aria-selected="false" data-view="machines" data-short="Машини" hidden><svg class="i"><use href="#i-slot"/></svg>Машини</button>
       <button role="tab" id="tab-flags" aria-selected="false" data-view="flags" data-short="Сигнали" hidden><svg class="i"><use href="#i-flags"/></svg>Сигнали<em class="badge" data-open hidden></em></button>
       <button role="tab" id="tab-new" aria-selected="false" data-view="new" data-short="Нов бонус" hidden><svg class="i"><use href="#i-new"/></svg>Нов бонус</button>
       <button role="tab" id="tab-pay" aria-selected="false" data-view="pay" data-short="Каса" hidden><svg class="i"><use href="#i-pay"/></svg>Каса</button>
@@ -260,10 +262,34 @@
       </section>
     </main>
 
+    <main id="view-machines" hidden>
+      <section class="glass card mtop">
+        <div class="card-h"><div><h2>Отчет от Spider</h2><p class="sub" id="mSub"></p></div>
+          <div class="mbar"><select id="mSel" aria-label="Изберете отчет"></select>
+            <label class="btn small primary" id="mImportBtn" hidden><svg class="i"><use href="#i-down"/></svg><span>Зареди отчет</span><input type="file" id="mFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label></div></div>
+        <div class="mimport" id="mImport" hidden></div>
+        <p class="msg" id="mMsg" hidden></p>
+        <p class="sub small mpriv"><svg class="i"><use href="#i-shield"/></svg>Отчетът се чете и пази само на това устройство. Не се качва никъде.</p>
+      </section>
+      <div id="mBody">
+        <section class="row1 mrow">
+          <div class="glass hero" id="mHero"></div>
+          <div class="glass card" id="mWhy"></div>
+        </section>
+        <section class="glass card" id="mTickets"></section>
+        <section class="glass card">
+          <div class="card-h"><div><h2>Машини</h2><p class="sub" id="mListSub"></p></div>
+            <div class="seg small" id="mSort" role="group" aria-label="Подреждане"><button type="button" data-sort="result" aria-pressed="true">По резултат</button><button type="button" data-sort="no" aria-pressed="false">По номер</button><button type="button" data-sort="tickets" aria-pressed="false">По тикети</button></div></div>
+          <div class="tw"><table class="cards" id="mTable"></table></div>
+          <div class="row mfoot"><button type="button" class="btn ghost small red" id="mDelete" hidden>Изтрий този отчет от устройството</button></div>
+        </section>
+      </div>
+    </main>
+
     <main id="view-pay" hidden>
       <section class="glass card payhero">
-        <h2>Изплащане на бонус</h2>
-        <p class="sub">Въведете номера, който ви казва управителят. Плаща се само записан бонус и само показаната сума.</p>
+        <h2>Тикет за бонус</h2>
+        <p class="sub">Въведете номера на бонуса, който ви казва управителят. Тикет се издава само за записан бонус и само за показаната сума.</p>
         <form id="payForm" class="payform" novalidate>
           <label for="payRef" class="sr">Номер на бонуса</label>
           <input id="payRef" placeholder="B-000731" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
@@ -363,6 +389,7 @@
 <script src="./demo-api.js" defer></script>
 <script src="./vendor/three.min.js" defer></script>
 <script src="./halls3d.js" defer></script>
+<script src="./spider.js" defer></script>
 <script src="./app.js" defer></script>
 </body>
 </html>

@@ -910,3 +910,67 @@ tr.grp:hover { background: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
 }
+
+/* ---- Spider machine reports ---- */
+.mtop .card-h { align-items: flex-start; }
+.mbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.mbar select { max-width: 320px; }
+.mbar label.btn { cursor: pointer; }
+.mpriv { display: flex; align-items: center; gap: 7px; margin: 10px 0 0; }
+.mpriv .i { width: 15px; height: 15px; color: var(--mint); flex: none; }
+.mimport { margin-top: 14px; padding: 16px; border-radius: 16px; border: 1px dashed var(--line); background: rgba(255, 255, 255, .03); }
+.mimport h3 { margin: 0 0 4px; font-size: 16px; }
+.mimport .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-top: 10px; }
+.mimport label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink2); }
+#mBody { display: flex; flex-direction: column; gap: 22px; }
+#mBody[hidden] { display: none; }
+.mrow .hero .big { font-size: 50px; }
+.mkv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.mkv div { padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.mkv span { font-size: 12.5px; color: var(--ink2); }
+.mkv b { font-size: 18px; font-weight: 600; }
+.why { display: flex; flex-direction: column; gap: 14px; margin: 6px 0 14px; }
+.why-r { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; color: var(--ink2); }
+.why-r b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.why-r i { grid-column: 1 / -1; height: 9px; border-radius: 5px; background: var(--blue); opacity: .75; min-width: 3px; }
+.why-r.jp i, .why-r.dn i { background: var(--coral); }
+.why-r.jp b, .why-r.dn b { color: var(--coral); }
+.why-r.up i { background: var(--mint); }
+.why-r.res { padding-top: 12px; border-top: 1px solid var(--line); }
+.why-r.res i { background: var(--mint); opacity: 1; }
+.why-r.res span, .why-r.res b { color: var(--ink); font-size: 15px; }
+.tix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 6px 0 14px; }
+.tix-n { padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, .04); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.tix-n span { font-size: 12.5px; color: var(--ink2); }
+.tix-n b { font-size: 22px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.mtix.bad .tix-n.d b { color: var(--coral); }
+.mtix.ok .tix-n.d b { color: var(--mint); }
+.mtix.warn .tix-n.d b { color: var(--amber); }
+.mtix .msg { margin: 0 0 10px; }
+#mTable td.res.neg { color: var(--coral); font-weight: 600; }
+#mTable .sub { font-size: 12px; margin: 0; display: inline; }
+.mfoot { justify-content: flex-end; margin-top: 12px; }
+.btn.red { color: var(--coral); }
+@media (max-width: 760px) {
+  .mtop .card-h { flex-direction: column; gap: 12px; }
+  .mbar, .mbar select { width: 100%; max-width: none; }
+  .mbar label.btn { justify-content: center; flex: 1; }
+  .mrow .hero .big { font-size: 42px; }
+  .tix { grid-template-columns: 1fr 1fr; }
+  .tix-n.d { grid-column: 1 / -1; }
+  .tix-n b { font-size: 19px; }
+  #mSort { width: 100%; } #mSort button { flex: 1; padding: 7px 6px; font-size: 13px; }
+}
+#mTable td.c-mob { display: none; }
+.mbar label.btn { flex-direction: row; }
+.tabbar.notch .tb-items:has(> button:nth-child(6)) button span { font-size: 10.5px; letter-spacing: -.015em; }
+@media (max-width: 760px) {
+  #mTable tr { grid-template-columns: 1fr auto; gap: 3px 12px; padding: 12px 2px; }
+  #mTable td.c-head { grid-column: 1; grid-row: 1; font-weight: 500; }
+  #mTable td.mres { grid-column: 2; grid-row: 1; font-size: 16px; text-align: right; }
+  #mTable td.c-mob { display: block; grid-column: 1 / -1; font-size: 12.5px; color: var(--ink3); }
+  #mTable td.mtags:empty { display: none; }
+  #mTable td.mtags { margin-top: 4px; }
+}
+.paycard label.tkt { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ink2); margin: 4px 0 12px; }
+.paycard label.tkt input { font-size: 18px; letter-spacing: .04em; }

@@ -814,8 +814,8 @@ $('scrim').addEventListener('click', closeDrawer);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('drawer').hidden) closeDrawer(); });
 $('drawer').addEventListener('click', e => { if (e.target.closest('#dClose')) return closeDrawer(); const t = e.target.closest('[data-st]'); if (t) setStatus(t.dataset.st); });
 $('recompute').addEventListener('click', async () => { $('recompute').disabled = true; try { await post('/api/recompute'); await load(); } finally { $('recompute').disabled = false; } });
-const views = ['overview', 'flags', 'new', 'pay', 'audit', 'settings', 'users'];
-const TITLES = {flags: 'Сигнали', new: 'Нов бонус', pay: 'Каса', audit: 'Одит', settings: 'Настройки', users: 'Потребители'};
+const views = ['overview', 'machines', 'flags', 'new', 'pay', 'audit', 'settings', 'users'];
+const TITLES = {machines: 'Машини', flags: 'Сигнали', new: 'Нов бонус', pay: 'Каса', audit: 'Одит', settings: 'Настройки', users: 'Потребители'};
 let currentView = null;
 function greeting() {
   const h = +new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Sofia', hour: 'numeric', hourCycle: 'h23'}).format(new Date());
@@ -859,6 +859,7 @@ function show(v) {
   if (v === 'overview' || v === 'flags') { if (!REP) load(); }
   if (v === 'new') ensureMeta().then(() => { $('fWho').textContent = 'Зала ' + ME.hall_id + ', одобрява ' + ME.name; }).catch(() => {});
   if (v === 'users') loadUsers();
+  if (v === 'machines') loadMachines();
   if (v === 'pay') { loadPayToday(); setTimeout(() => $('payRef').focus(), 50); }
   if (v === 'audit') loadAudit(1);
   if (v === 'settings') loadSettings();
@@ -1091,6 +1092,137 @@ $('uForm').addEventListener('submit', async e => {
   } catch (err) { $('uMsg').textContent = err.message; $('uMsg').hidden = false; }
 });
 
+// ---- Spider machine reports (owner, auditor) ----
+// The owner loads Spider's "Accounting Extended" export; it is read on this device by spider.js and kept here.
+// The screen says why the hall's result is what it is, checks bonus tickets against the app, and lists the machines.
+let MREPS = [], MREP = null, MSORT = 'result', MPENDING = null;
+const TAGS = {loss: ['На загуба', 'bad'], loss_jp: ['Загуба от джакпот', 'neutral'], tickets: ['Много тикети', 'warn']};
+const pct1 = v => (Math.round(v * 1000) / 10).toLocaleString('bg-BG') + '%';
+const signEur = c => (c > 0 ? '+' : c < 0 ? '−' : '') + eur(Math.abs(c));
+const period = r => r.from && r.to ? dmy(r.from) + ' – ' + dmy(r.to) : 'период без дати';
+function mMsg(cls, text) { if (!text) { $('mMsg').hidden = true; return; } showMsg($('mMsg'), cls, text); }
+
+async function loadMachines(id) {
+  mMsg();
+  $('mImportBtn').hidden = ME.role !== 'owner';
+  try {
+    await ensureMeta();
+    MREPS = (await api('/api/machines')).reports;
+    const pick = id || (MREP && MREPS.some(r => r.id === MREP.id) ? MREP.id : null) || (MREPS[0] && MREPS[0].id);
+    $('mSel').innerHTML = MREPS.map(r => '<option value="' + esc(r.id) + '">' + esc(hallName(r.hall)) + ', ' + period(r) + (r.sample ? ' (пример)' : '') + '</option>').join('');
+    $('mSel').hidden = MREPS.length < 2;
+    $('mBody').hidden = !pick;
+    if (!pick) { $('mSub').textContent = 'Още няма зареден отчет.'; return; }
+    $('mSel').value = pick;
+    MREP = Object.assign(await api('/api/machines/' + encodeURIComponent(pick)), {a: null});
+    MREP.a = Spider.analyse(MREP);
+    renderMachines();
+  } catch (e) { mMsg('bad', e.message); }
+}
+
+function renderMachines() {
+  const r = MREP, t = r.a.totals;
+  $('mSub').innerHTML = esc(hallName(r.hall)) + ', ' + period(r) + ', ' + r.machines.length + ' машини' + (r.sample ? ' <span class="pill neutral">примерни данни</span>' : '');
+  $('mDelete').hidden = r.sample || ME.role !== 'owner';
+  // the result, big
+  $('mHero').innerHTML = '<div class="lbl">Резултат на залата от машините</div>' +
+    '<div class="big ' + (t.result >= 0 ? 'zero' : '') + '" id="mBig">' + eur(t.result) + '</div>' +
+    '<p class="note">Вкарани <b>' + eur(t.total_in) + '</b>, изплатени ' + eur(t.total_out) + '. Изиграни ' + eur(t.played) + ' на ' + nf.format(t.games) + ' игри.</p>' +
+    '<div class="mkv"><div><span>Машини на загуба</span><b>' + t.losing + ' от ' + r.machines.length + '</b></div><div><span>Тикети в машините</span><b>' + eur(t.ticket_in) + '</b></div></div>';
+  countUp($('mBig'), t.result);
+  // why: expected by the machines' settings, minus jackpots, plus or minus luck
+  const steps = [['Очаквано по настройките на машините', t.expected, 'exp'], ['Джакпоти (мистъри и прогресивни)', -t.jackpots, 'jp'],
+    ['Късмет и други разлики', t.other, t.other >= 0 ? 'up' : 'dn'], ['Реален резултат', t.result, 'res']];
+  const max = Math.max(...steps.map(s => Math.abs(s[1])), 1), jpShare = t.expected > 0 ? t.jackpots / t.expected : 0;
+  $('mWhy').innerHTML = '<div class="card-h"><div><h2>Защо резултатът е такъв</h2><p class="sub">' +
+    (t.jackpots && jpShare > .25 ? 'Джакпотите са взели <b>' + pct(jpShare) + '</b> от очаквания резултат.' : 'Машините работят близо до настройките си.') + '</p></div></div>' +
+    '<div class="why">' + steps.map(s => '<div class="why-r ' + s[2] + '"><span>' + s[0] + '</span><b>' + (s[2] === 'exp' || s[2] === 'res' ? eur(s[1]) : signEur(s[1])) + '</b>' +
+      '<i style="width:' + (Math.abs(s[1]) / max * 100).toFixed(1) + '%"></i></div>').join('') + '</div>' +
+    '<p class="sub small">Очакваното е изиграното по процента, който машината задържа по настройка (' + pct1(1 - (t.played ? (t.played - t.expected) / t.played : 0)) + ' средно).</p>';
+  renderTickets();
+  renderMachineTable();
+}
+
+function renderTickets() {
+  const r = MREP, t = r.a.totals, rec = r.recorded || {paid_cents: 0, n: 0, days: 0};
+  const diff = t.ticket_in - rec.paid_cents, tol = Math.max(5000, t.ticket_in * .03);
+  const resShare = t.result > 0 ? t.ticket_in / t.result : 0;
+  const top = r.a.rows.filter(m => m.ticket_in > 0).sort((x, y) => y.share - x.share).slice(0, 3);
+  let state, head, text;
+  if (!rec.days || !rec.n) {
+    state = 'neutral'; head = 'Няма записани бонуси за този период';
+    text = 'В машините са влезли тикети за <b>' + eur(t.ticket_in) + '</b>' + (resShare ? ', равно на <b>' + pct(resShare) + '</b> от резултата' : '') + '. Когато всеки тикет се записва в приложението, тук ще се вижда колко от тях са дадени без запис.';
+  } else if (diff > tol) {
+    state = 'bad'; head = eur(diff) + ' в тикети без запис в приложението';
+    text = 'В машините са влезли тикети за <b>' + eur(t.ticket_in) + '</b>, а в приложението са записани бонуси за <b>' + eur(rec.paid_cents) + '</b> (' + rec.n + ' броя).';
+  } else if (diff < -tol) {
+    state = 'warn'; head = 'Записани са повече бонуси, отколкото тикети в машините';
+    text = 'Разлика ' + eur(-diff) + '. Част от тикетите може още да не са използвани или са използвани в друга зала.';
+  } else {
+    state = 'ok'; head = 'Тикетите съвпадат със записаните бонуси';
+    text = 'В машините ' + eur(t.ticket_in) + ', в приложението ' + eur(rec.paid_cents) + ' (' + rec.n + ' бонуса).';
+  }
+  $('mTickets').className = 'glass card mtix ' + state;
+  $('mTickets').innerHTML = '<div class="card-h"><div><h2>Бонус тикети</h2><p class="sub">Тикетите, влезли в машините по Spider, срещу бонусите, записани в приложението.</p></div></div>' +
+    '<div class="tix"><div class="tix-n"><span>Spider</span><b>' + eur(t.ticket_in) + '</b></div><div class="tix-n"><span>Приложението</span><b>' + (rec.n ? eur(rec.paid_cents) : '–') + '</b></div>' +
+    '<div class="tix-n d"><span>Разлика</span><b>' + (rec.n ? signEur(diff) : '–') + '</b></div></div>' +
+    '<p class="msg ' + (state === 'neutral' ? 'warn' : state) + '"><b>' + head + '.</b> ' + text + '</p>' +
+    (top.length ? '<p class="sub small">Най-голям дял тикети: ' + top.map(m => 'машина ' + esc(m.no) + ' (' + pct(m.share) + ')').join(', ') + '. Средно за залата ' + pct(t.ticket_share) + '.</p>' : '') +
+    '<p class="sub small">Приема се, че всички тикети в машините са бонуси. Ако касата продава тикети срещу пари, разликата е по-малка.</p>';
+}
+
+function renderMachineTable() {
+  const rows = MREP.a.rows.slice().sort((x, y) => MSORT === 'no' ? (+x.no || 0) - (+y.no || 0) : MSORT === 'tickets' ? y.share - x.share : x.result - y.result);
+  const t = MREP.a.totals;
+  $('mSort').querySelectorAll('[data-sort]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sort === MSORT));
+  $('mListSub').textContent = t.losing ? t.losing + ' на загуба, общо ' + eur(-t.losing_cents) + '. Загубата от джакпот е нормална.' : 'Всички машини са на плюс.';
+  $('mTable').innerHTML = '<thead><tr><th>Машина</th><th class="num">Вкарани</th><th class="num">Резултат</th><th class="num">Върнато от залозите</th><th class="num">Джакпоти</th><th class="num">Тикети</th><th>Бележка</th></tr></thead><tbody>' +
+    rows.map(m => '<tr><td class="c-head"><b>№ ' + esc(m.no) + '</b> <span class="sub">' + esc(m.game) + '</span></td>' +
+      '<td class="c-mob">върнато ' + (m.played ? pct1(m.won / m.played) : '–') + ' при ' + pct1(m.rtp_th / 100) + (m.jackpots ? ' · джакпоти ' + shortEur(m.jackpots) : '') + (m.ticket_in ? ' · тикети ' + pct(m.share) : '') + '</td>' +
+      '<td class="num m-hide" data-l="Вкарани">' + eur(m.total_in) + '</td>' +
+      '<td class="num res mres' + (m.result < 0 ? ' neg' : '') + '">' + eur(m.result) + '</td>' +
+      '<td class="num m-hide' + (m.played && m.won / m.played * 100 > m.rtp_th + 3 ? ' pos' : '') + '" data-l="Върнато от залозите">' + (m.played ? pct1(m.won / m.played) : '–') + ' <span class="sub">при ' + pct1(m.rtp_th / 100) + '</span></td>' +
+      '<td class="num m-hide" data-l="Джакпоти">' + (m.jackpots ? eur(m.jackpots) : '–') + '</td>' +
+      '<td class="num m-hide' + (m.tags.includes('tickets') ? ' pos' : '') + '" data-l="Тикети">' + (m.ticket_in ? eur(m.ticket_in) + ' <span class="sub">' + pct(m.share) + '</span>' : '–') + '</td>' +
+      '<td class="c-st mtags">' + m.tags.map(k => '<span class="pill ' + TAGS[k][1] + '">' + TAGS[k][0] + '</span>').join(' ') + '</td></tr>').join('') + '</tbody>';
+}
+
+$('mSort').addEventListener('click', e => { const b = e.target.closest('[data-sort]'); if (b && MREP) { MSORT = b.dataset.sort; renderMachineTable(); } });
+$('mSel').addEventListener('change', () => loadMachines($('mSel').value));
+$('mFile').addEventListener('change', async () => {
+  const f = $('mFile').files[0]; $('mFile').value = '';
+  if (!f) return;
+  mMsg(); $('mImport').hidden = true; MPENDING = null;
+  try {
+    const rep = await Spider.readSpiderFile(await f.arrayBuffer());
+    const a = Spider.analyse(rep);
+    MPENDING = Object.assign(rep, {file: f.name});
+    $('mImport').hidden = false;
+    $('mImport').innerHTML = '<h3>Нов отчет</h3><p class="sub">' + esc(f.name) + ': ' + period(rep) + ', ' + rep.machines.length + ' машини, резултат ' + eur(a.totals.result) + '.</p>' +
+      '<div class="row"><label for="mHall">Зала<select id="mHall"><option value="">Изберете зала</option>' + META.halls.map(h => '<option value="' + h.id + '">' + esc(h.name) + '</option>').join('') + '</select></label>' +
+      '<button type="button" class="btn primary small" id="mSave">Запази</button><button type="button" class="btn ghost small" id="mCancel">Отказ</button></div>' +
+      '<p class="sub small">Отчетът от Spider не казва коя зала е. Изберете я веднъж.</p>';
+    $('mHall').focus();
+  } catch (e) { mMsg('bad', e.message || 'Файлът не може да се прочете.'); }
+});
+$('mImport').addEventListener('click', async e => {
+  if (e.target.closest('#mCancel')) { $('mImport').hidden = true; MPENDING = null; return; }
+  if (!e.target.closest('#mSave') || !MPENDING) return;
+  const hall = +$('mHall').value;
+  if (!hall) { mMsg('bad', 'Изберете залата, от която е отчетът.'); return; }
+  try {
+    const saved = await post('/api/machines', Object.assign({hall}, MPENDING));
+    $('mImport').hidden = true; MPENDING = null;
+    await loadMachines(saved.id);
+    mMsg('ok', 'Отчетът е зареден и е запазен само на това устройство.');
+  } catch (err) { mMsg('bad', err.message); }
+});
+$('mDelete').addEventListener('click', async () => {
+  if (!MREP || MREP.sample || !confirm('Да изтрия ли този отчет от устройството?')) return;
+  try { await post('/api/machines/' + encodeURIComponent(MREP.id) + '/delete'); MREP = null; await loadMachines(); mMsg('ok', 'Отчетът е изтрит.'); }
+  catch (e) { mMsg('bad', e.message); }
+});
+
 // ---- cash desk (cashier) ----
 let PAYING = null;
 function payCard(b, justPaid) {
@@ -1098,14 +1230,15 @@ function payCard(b, justPaid) {
   $('payCard').hidden = false;
   $('payCard').className = 'paycard' + (paid ? ' done' : '');
   $('payCard').innerHTML =
-    '<div class="pc-top"><span class="pc-ref">' + esc(b.ref) + '</span>' + (paid ? '<span class="pill ok">Изплатен</span>' : '<span class="pill warn">Чака плащане</span>') + '</div>' +
+    '<div class="pc-top"><span class="pc-ref">' + esc(b.ref) + '</span>' + (paid ? '<span class="pill ok">Тикетът е издаден</span>' : '<span class="pill warn">Чака тикет</span>') + '</div>' +
     '<div class="pc-amt">' + eur(b.amount_cents) + '</div>' +
     '<dl class="kv"><dt>Играч</dt><dd>№ ' + b.player_no + (b.player_last_name ? ', ' + esc(b.player_last_name) : '') + '</dd>' +
     '<dt>Одобрил</dt><dd>' + esc(b.manager) + ', ' + dt(b.given_at) + '</dd>' +
-    (paid ? '<dt>Изплатен</dt><dd>' + dt(b.paid_at) + (b.paid_by ? ' от ' + esc(b.paid_by) : '') + '</dd>' : '') + '</dl>' +
-    (paid ? '<p class="msg ' + (justPaid ? 'ok">Готово. Изплатете на играча точно ' + eur(b.amount_cents) + '.' : 'warn">Този бонус вече е изплатен. Не плащайте втори път.') + '</p>'
-      : '<button type="button" class="btn primary wide" id="payGo">✓ Изплатено: ' + eur(b.amount_cents) + '</button>' +
-        '<p class="sub small">Натиснете, когато подадете парите на играча. Сумата не може да се променя.</p>');
+    (paid ? '<dt>Тикет</dt><dd>' + (b.ticket_no ? '№ ' + esc(b.ticket_no) + ', ' : '') + dt(b.paid_at) + (b.paid_by ? ' от ' + esc(b.paid_by) : '') + '</dd>' : '') + '</dl>' +
+    (paid ? '<p class="msg ' + (justPaid ? 'ok">Готово. Дайте на играча тикета за точно ' + eur(b.amount_cents) + '.' : 'warn">За този бонус вече е издаден тикет. Не издавайте втори.') + '</p>'
+      : '<label class="tkt" for="payTicket">Номер на тикета от Spider<input id="payTicket" inputmode="numeric" autocomplete="off" placeholder="напр. 004512"></label>' +
+        '<button type="button" class="btn primary wide" id="payGo">✓ Тикетът е издаден: ' + eur(b.amount_cents) + '</button>' +
+        '<p class="sub small">Отпечатайте тикета в Spider за точно тази сума, въведете номера му и натиснете. Сумата не може да се променя.</p>');
   PAYING = b;
 }
 async function payLookup(ref) {
@@ -1117,12 +1250,12 @@ async function payLookup(ref) {
 async function loadPayToday() {
   try {
     const r = await api('/api/pay/today');
-    $('paySum').textContent = r.bonuses.length ? (r.unpaid ? r.unpaid + ' ' + (r.unpaid === 1 ? 'чака' : 'чакат') + ' плащане. ' : 'Всички са изплатени. ') + 'Изплатени днес ' + eur(r.paid_cents) : 'Днес още няма бонуси в залата.';
+    $('paySum').textContent = r.bonuses.length ? (r.unpaid ? r.unpaid + ' ' + (r.unpaid === 1 ? 'чака' : 'чакат') + ' тикет. ' : 'За всички има издаден тикет. ') + 'Тикети днес за ' + eur(r.paid_cents) : 'Днес още няма бонуси в залата.';
     $('payTable').innerHTML = r.bonuses.length
       ? '<thead><tr><th>Кога</th><th>Номер и играч</th><th>Управител</th><th class="num">Сума</th><th>Каса</th></tr></thead><tbody>' +
         r.bonuses.map(b => '<tr class="click" tabindex="0" data-ref="' + esc(b.ref) + '"><td class="c-when when">' + dt(b.given_at).slice(6) + ', ' + esc(b.manager) + '</td>' +
           '<td class="c-who"><span class="who-m">' + esc(b.ref) + '</span><span class="who-s">играч ' + b.player_no + '</span></td><td class="c-hide">' + esc(b.manager) + '</td>' +
-          '<td class="num c-amt">' + eur(b.amount_cents) + '</td><td class="c-st">' + (b.paid_at ? '<span class="pill ok">Изплатен ' + dt(b.paid_at).slice(6) + '</span>' : '<span class="pill warn">Чака</span>') + '</td></tr>').join('') + '</tbody>'
+          '<td class="num c-amt">' + eur(b.amount_cents) + '</td><td class="c-st">' + (b.paid_at ? '<span class="pill ok">Тикет ' + (b.ticket_no ? '№ ' + esc(b.ticket_no) + ', ' : '') + dt(b.paid_at).slice(6) + '</span>' : '<span class="pill warn">Чака</span>') + '</td></tr>').join('') + '</tbody>'
       : '<tbody><tr><td class="empty">Когато управител запише бонус, той ще се появи тук.</td></tr></tbody>';
   } catch (e) { $('paySum').textContent = e.message; }
 }
@@ -1133,9 +1266,12 @@ $('payTable').addEventListener('keydown', e => { if (e.key === 'Enter') { const 
 $('payCard').addEventListener('click', async e => {
   if (!e.target.closest('#payGo') || !PAYING) return;
   const b = PAYING;
-  if (!confirm('Изплащате ' + eur(b.amount_cents) + ' на играч № ' + b.player_no + '?')) return;
+  const ticket = $('payTicket').value.trim();
+  if (!/^[0-9A-Za-z-]{3,30}$/.test(ticket)) { $('payMsg').textContent = 'Въведете номера на тикета, отпечатан от Spider.'; $('payMsg').hidden = false; $('payTicket').focus(); return; }
+  $('payMsg').hidden = true;
+  if (!confirm('Тикет № ' + ticket + ' за ' + eur(b.amount_cents) + ' на играч № ' + b.player_no + '?')) return;
   $('payGo').disabled = true;
-  try { payCard(await post('/api/pay', {ref: b.ref}), true); loadPayToday(); }
+  try { payCard(await post('/api/pay', {ref: b.ref, ticket_no: ticket}), true); loadPayToday(); }
   catch (err) { $('payMsg').textContent = err.message; $('payMsg').hidden = false; payLookup(b.ref); }
 });
 

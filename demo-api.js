@@ -7,7 +7,11 @@
 const realFetch = window.fetch.bind(window);
 const DEMO_MSG = 'В демо версията тази промяна не се запазва.';
 let D = null, decided = {}, devDecided = {}, paidNow = {}, nextRef = 1;
-const ready = realFetch('data.json').then(r => r.json()).then(d => { D = d; shiftDates(D); });
+const ready = realFetch('data.json').then(r => r.json()).then(d => {
+  D = d; shiftDates(D);
+  // the owner and the auditor also see the Spider machine reports
+  Object.values(D.me).forEach(m => { if (['owner', 'auditor'].includes(m.role) && !m.tabs.includes('machines')) m.tabs.splice(1, 0, 'machines'); });
+});
 
 const store = {
   get() { try { return sessionStorage.getItem('demo-user'); } catch (e) { return null; } },
@@ -67,6 +71,51 @@ function today(no) {
     allowed_cents: Math.min(rule.cap_cents, Math.round(loss * rule.rate / 100) * 100)};
 }
 
+// ---- Spider machine reports ----
+// Reports a user imports are kept only in this browser (localStorage on this device) and are never uploaded.
+// The public demo also shows one made-up report for hall 4, so the screen is never empty.
+const MKEY = 'bk-machines';
+const localReports = () => { try { return JSON.parse(localStorage.getItem(MKEY) || '[]'); } catch (e) { return []; } };
+const saveLocal = list => { try { localStorage.setItem(MKEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
+let SAMPLE = null;
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function sampleReport() {
+  if (SAMPLE) return SAMPLE;
+  const s30 = D.summary['30:4'] || D.summary['30:0'], rnd = rng(4);
+  const recorded = s30.daily.reduce((a, d) => a + d.paid_cents, 0), unrecorded = 218000;
+  const games = [['S-line', 'King 4 HD', 95.52], ['General', 'Fruits General HD', 95.61], ['General', 'Bell Link', 95.25], ['Premier', 'Purple Collection', 95.46],
+    ['General', 'Mega Suprime Fruits', 95.74], ['General', 'Suprime Red', 95.08], ['Premier', 'Union Collection', 94.52], ['General', 'Gold Collection HD', 95.41]];
+  const ms = [];
+  for (let i = 1; i <= 24; i++) {
+    const g = games[(i - 1) % games.length], nGames = Math.round(15000 + rnd() * 55000), bet = 1.4 + rnd() * 1.6;
+    const played = Math.round(nGames * bet * 100), link = g[1] === 'Bell Link';
+    const mjp = Math.round(rnd() * rnd() * 300000), prog = link && rnd() < .5 ? Math.round(200000 + rnd() * 1500000) : 0;
+    const luck = (rnd() - .5) * 0.07;
+    const won = Math.round(played * (g[2] / 100 + luck)) + mjp + prog, result = played - won;
+    const totalIn = Math.round(played * (0.16 + rnd() * 0.06));
+    ms.push({name: 'EGT\\' + g[0] + '\\' + g[1] + '\\' + i, maker: 'EGT', family: g[0], game: g[1], no: String(i), games: nGames, rtp_th: g[2],
+      played, won, mjp, prog, result, total_in: totalIn, ticket_in: 0, ticket_out: 0});
+  }
+  // tickets: what the app recorded, spread over the machines, plus tickets nobody recorded, mostly on 7 and 12
+  const weights = ms.map(() => .4 + rnd());
+  const wsum = weights.reduce((a, b) => a + b, 0);
+  ms.forEach((m, i) => { m.ticket_in = Math.round(recorded * weights[i] / wsum / 100) * 100; });
+  ms[6].ticket_in += Math.round(unrecorded * .45); ms[11].ticket_in += Math.round(unrecorded * .35); ms[2].ticket_in += Math.round(unrecorded * .2);
+  ms.forEach(m => {
+    m.keyed_in = Math.round((m.total_in - m.ticket_in) * .18); m.bill_in = m.total_in - m.ticket_in - m.keyed_in;
+    m.total_out = m.total_in - m.result; m.attendant_out = m.total_out; m.rtp_real = m.won / m.played * 100;
+  });
+  SAMPLE = {id: 'sample', sample: true, hall: 4, from: s30.from, to: s30.to, currency: 'EUR', file: 'Примерен отчет', machines: ms};
+  return SAMPLE;
+}
+function recordedFor(hall, from, to) {
+  const s30 = D.summary['30:' + hall];
+  const days = s30 ? s30.daily.filter(d => d.date >= from && d.date <= to) : [];
+  return {paid_cents: days.reduce((a, d) => a + d.paid_cents, 0), n: days.reduce((a, d) => a + d.n, 0), days: days.length};
+}
+const allReports = () => localReports().concat([sampleReport()]);
+const listItem = r => ({id: r.id, hall: r.hall, from: r.from, to: r.to, file: r.file, sample: !!r.sample, imported_at: r.imported_at || null, machines: r.machines.length});
+
 async function handle(url, opts) {
   await ready;
   const u = new URL(url, location.href), p = u.pathname, method = (opts && opts.method) || 'GET';
@@ -80,6 +129,7 @@ async function handle(url, opts) {
   if (p === '/api/auth/logout') { store.set(null); return json({ok: true}); }
   if (!me) return fail(401, 'Влезте в системата.');
   if (p === '/api/me') return json(me);
+  if (p.startsWith('/api/machines') && !['owner', 'auditor'].includes(me.role)) return fail(403, 'Нямате достъп до отчетите за машините.');
   if (method === 'GET') {
     if (p === '/api/meta') return json(D.meta);
     if (p === '/api/brief') return json(D.brief || {});
@@ -92,6 +142,15 @@ async function handle(url, opts) {
     if (m) return json(D.history[m[1]] || []);
     m = p.match(/^\/api\/players\/(\d+)\/today$/);
     if (m) return json(today(m[1]));
+    if (p === '/api/machines') return json({reports: allReports().map(listItem)});
+    m = p.match(/^\/api\/machines\/([\w-]+)$/);
+    if (m) {
+      const r = allReports().find(x => x.id === m[1]);
+      if (!r) return fail(404, 'Няма такъв отчет.');
+      // a real report is never compared with the demo's made-up bonuses
+      const rec = r.sample ? recordedFor(r.hall, r.from, r.to) : {paid_cents: 0, n: 0, days: 0};
+      return json(Object.assign({}, r, {recorded: rec}));
+    }
     if (p === '/api/pay/today') return json(payToday());
     if (p === '/api/pay/lookup') { const b = payFind(u.searchParams.get('ref')); return b ? json(b) : fail(404, 'Няма такъв бонус в тази зала. Проверете номера при управителя.'); }
   } else {
@@ -106,11 +165,30 @@ async function handle(url, opts) {
       devDecided[m[1]] = {status: body.status, note: body.note || null}; return json({ok: true});
     }
     if (p === '/api/recompute') return json({ok: true});
+    if (p === '/api/machines') {
+      if (me.role !== 'owner') return fail(403, 'Само собственикът зарежда отчети.');
+      if (!body.hall || !Array.isArray(body.machines) || !body.machines.length) return fail(422, 'Изберете зала и файл с машини.');
+      const list = localReports();
+      const r = {id: 'r' + Date.now().toString(36), hall: +body.hall, from: body.from, to: body.to, currency: body.currency || 'EUR',
+        file: String(body.file || 'Spider').slice(0, 120), imported_at: new Date().toISOString(), machines: body.machines};
+      list.unshift(r);
+      if (!saveLocal(list)) return fail(507, 'Браузърът не позволи отчетът да се запази на това устройство.');
+      return json(listItem(r), 201);
+    }
+    m = p.match(/^\/api\/machines\/([\w-]+)\/delete$/);
+    if (m) {
+      if (me.role !== 'owner') return fail(403, 'Само собственикът трие отчети.');
+      if (m[1] === 'sample') return fail(400, 'Примерният отчет не може да се изтрие.');
+      saveLocal(localReports().filter(x => x.id !== m[1])); return json({ok: true});
+    }
     if (p === '/api/pay') {
       const b = payFind(body.ref);
       if (!b) return fail(404, 'Няма такъв бонус в тази зала. Проверете номера при управителя.');
-      if (b.paid_at) return fail(409, 'Бонусът вече е изплатен.');
-      paidNow[b.ref] = {paid_at: new Date().toISOString(), paid_by: me.email};
+      if (b.paid_at) return fail(409, 'За този бонус вече е издаден тикет.');
+      const tk = String(body.ticket_no || '').trim();
+      if (!/^[0-9A-Za-z-]{3,30}$/.test(tk)) return fail(422, 'Въведете номера на тикета, отпечатан от Spider.');
+      if (Object.values(paidNow).some(x => x.ticket_no === tk)) return fail(409, 'Тикет № ' + tk + ' вече е записан към друг бонус.');
+      paidNow[b.ref] = {paid_at: new Date().toISOString(), paid_by: me.email, ticket_no: tk};
       return json(payFind(b.ref), 201);
     }
     if (p === '/api/bonuses') {
